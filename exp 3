@@ -1,0 +1,84 @@
+import math
+from collections import Counter
+data = [
+    ['Sunny', 'Hot', 'High', 'Weak', 'No'],
+    ['Sunny', 'Hot', 'High', 'Strong', 'No'],
+    ['Overcast', 'Hot', 'High', 'Weak', 'Yes'],
+    ['Rain', 'Mild', 'High', 'Weak', 'Yes'],
+    ['Rain', 'Cool', 'Normal', 'Weak', 'Yes'],
+    ['Rain', 'Cool', 'Normal', 'Strong', 'No'],
+    ['Overcast', 'Cool', 'Normal', 'Strong', 'Yes'],
+    ['Sunny', 'Mild', 'High', 'Weak', 'No'],
+    ['Sunny', 'Cool', 'Normal', 'Weak', 'Yes'],
+    ['Rain', 'Mild', 'Normal', 'Weak', 'Yes'],
+    ['Sunny', 'Mild', 'Normal', 'Strong', 'Yes'],
+    ['Overcast', 'Mild', 'High', 'Strong', 'Yes'],
+    ['Overcast', 'Hot', 'Normal', 'Weak', 'Yes'],
+    ['Rain', 'Mild', 'High', 'Strong', 'No']
+]
+
+attributes = ['Outlook', 'Temperature', 'Humidity', 'Wind']
+def entropy(data):
+    total = len(data)
+    counts = Counter(row[-1] for row in data)
+    result = 0
+
+    for count in counts.values():
+        p = count / total
+        result -= p * math.log2(p)
+
+    return result
+def information_gain(data, index):
+    total_entropy = entropy(data)
+    values = set(row[index] for row in data)
+    weighted = 0
+
+    for value in values:
+        subset = [row for row in data if row[index] == value]
+        weighted += (len(subset) / len(data)) * entropy(subset)
+
+    return total_entropy - weighted
+def build_tree(data, attrs):
+    labels = [row[-1] for row in data]
+
+    if len(set(labels)) == 1:
+        return labels[0]
+
+    if not attrs:
+        return Counter(labels).most_common(1)[0][0]
+
+    best = max(attrs, key=lambda a: information_gain(data, attributes.index(a)))
+
+    tree = {best: {}}
+
+    for value in set(row[attributes.index(best)] for row in data):
+        subset = [row for row in data if row[attributes.index(best)] == value]
+
+        remaining = [a for a in attrs if a != best]
+        tree[best][value] = build_tree(subset, remaining)
+
+    return tree
+def predict(tree, sample):
+    if not isinstance(tree, dict):
+        return tree
+
+    attribute = next(iter(tree))
+    value = sample[attribute]
+
+    if value not in tree[attribute]:
+        return "Unknown"
+
+    return predict(tree[attribute][value], sample)
+tree = build_tree(data, attributes)
+
+print("Decision Tree:")
+print(tree)
+sample = {
+    'Outlook': 'Sunny',
+    'Temperature': 'Cool',
+    'Humidity': 'High',
+    'Wind': 'Strong'
+}
+
+print("\nNew Sample:", sample)
+print("Classification:", predict(tree, sample))
